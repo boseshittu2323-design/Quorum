@@ -1,0 +1,55 @@
+version: 2
+updates:
+  # Rust / Cargo dependencies
+  - package-ecosystem: cargo
+    directory: /src/contracts/quorum
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: UTC
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - rust
+    commit-message:
+      prefix: "chore(deps)"
+    ignore:
+      # soroban-sdk minor bumps may require contract changes — review manually
+      - dependency-name: soroban-sdk
+        update-types: ["version-update:semver-major"]
+
+  # Node.js / npm dependencies
+  - package-ecosystem: npm
+    directory: /src/frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: UTC
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - frontend
+    commit-message:
+      prefix: "chore(deps)"
+    versioning-strategy: increase-if-necessary
+    ignore:
+      # Next.js major versions require migration — review manually
+      - dependency-name: next
+        update-types: ["version-update:semver-major"]
+
+  # GitHub Actions
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      day: monday
+      time: "06:00"
+      timezone: UTC
+    open-pull-requests-limit: 3
+    labels:
+      - dependencies
+      - ci
+    commit-message:
+      prefix: "chore(ci)"

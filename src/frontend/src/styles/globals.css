@@ -29,6 +29,28 @@
   --font:  'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
+/* ─── Light theme overrides ─────────────────────────────────── */
+[data-theme="light"] {
+  --bg-primary:        #f4f4f8;
+  --bg-secondary:      #eaeaf0;
+  --bg-card:           rgba(0, 0, 0, 0.04);
+  --bg-card-hover:     rgba(0, 0, 0, 0.07);
+  --border:            rgba(0, 0, 0, 0.09);
+  --border-strong:     rgba(0, 0, 0, 0.16);
+
+  --text-primary:      #0a0a0f;
+  --text-secondary:    #4a4a60;
+  --text-muted:        #8888a0;
+
+  --accent-blue:       #4f5bff;
+  --accent-blue-glow:  rgba(79, 91, 255, 0.18);
+  --accent-green:      #16a34a;
+  --accent-green-glow: rgba(22, 163, 74, 0.15);
+  --accent-red:        #dc2626;
+  --accent-red-glow:   rgba(220, 38, 38, 0.15);
+  --accent-yellow:     #d97706;
+}
+
 /* ─── Reset & base ──────────────────────────────────────────── */
 *, *::before, *::after {
   box-sizing: border-box;
@@ -48,10 +70,10 @@ body {
   line-height: 1.6;
   min-height: 100vh;
 
-  /* Subtle ambient gradient */
+  /* Subtle ambient gradient — uses accent-blue-glow so it adapts to theme */
   background-image:
-    radial-gradient(ellipse 80% 60% at 50% -10%, rgba(123, 134, 255, 0.12), transparent),
-    radial-gradient(ellipse 60% 40% at 80% 80%,  rgba(74, 222, 128, 0.06), transparent);
+    radial-gradient(ellipse 80% 60% at 50% -10%, var(--accent-blue-glow), transparent),
+    radial-gradient(ellipse 60% 40% at 80% 80%,  var(--accent-green-glow), transparent);
 }
 
 a {

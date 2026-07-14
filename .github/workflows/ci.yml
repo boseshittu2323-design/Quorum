@@ -72,18 +72,45 @@ jobs:
             --target wasm32-unknown-unknown \
             --release
 
-      - name: Report WASM size
+      - name: Install wasm-opt (binaryen) and optimise
         run: |
-          WASM=target/wasm32-unknown-unknown/release/quorum.wasm
+          sudo apt-get update -qq
+          sudo apt-get install -y binaryen
+          wasm-opt -Oz \
+            target/wasm32-unknown-unknown/release/quorum.wasm \
+            -o target/wasm32-unknown-unknown/release/quorum.optimized.wasm
+
+      - name: Assert WASM size budget
+        id: wasm_size
+        run: |
+          WASM=target/wasm32-unknown-unknown/release/quorum.optimized.wasm
+          RAW=target/wasm32-unknown-unknown/release/quorum.wasm
           SIZE=$(wc -c < "$WASM")
-          echo "WASM size: ${SIZE} bytes"
+          RAW_SIZE=$(wc -c < "$RAW")
+          MAX=131072  # 128 KB budget
+          echo "Raw WASM:       ${RAW_SIZE} bytes"
+          echo "Optimised WASM: ${SIZE} bytes (budget: ${MAX})"
           echo "wasm_size=${SIZE}" >> "$GITHUB_OUTPUT"
+          echo "### WASM Size Report" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Variant | Size |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---------|------|" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Raw     | ${RAW_SIZE} bytes |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Optimised | ${SIZE} bytes |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Budget  | ${MAX} bytes |" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$SIZE" -gt "$MAX" ]; then
+            echo "❌ WASM size ${SIZE} exceeds budget ${MAX}" >> "$GITHUB_STEP_SUMMARY"
+            echo "WASM size ${SIZE} bytes exceeds budget of ${MAX} bytes"
+            exit 1
+          fi
+          echo "✅ WASM size within budget" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload WASM artefact
         uses: actions/upload-artifact@v4
         with:
           name: quorum-wasm
-          path: target/wasm32-unknown-unknown/release/quorum.wasm
+          path: |
+            target/wasm32-unknown-unknown/release/quorum.wasm
+            target/wasm32-unknown-unknown/release/quorum.optimized.wasm
           retention-days: 7
 
   # ─────────────────────────────────────────────────────────────

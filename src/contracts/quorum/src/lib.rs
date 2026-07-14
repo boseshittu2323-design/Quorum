@@ -8,13 +8,29 @@
 //! - Storage           : strongly-typed `StorageKey` enum, persistent + instance tiers.
 //! - Events            : emitted for every state-changing operation.
 //! - Re-entrancy guard : per-invocation flag stored in temporary storage.
+//! - TTL management    : all persistent and instance entries are bumped on every access.
 
 #![no_std]
 
 use soroban_sdk::{
     contract, contractimpl, contracttype, symbol_short,
-    token, Address, BytesN, Env, String, Vec, log,
+    Address, BytesN, Env, String,
 };
+
+// ─────────────────────────────────────────────────────────────
+// TTL constants
+// ~5 seconds per ledger on Stellar mainnet/testnet.
+// ─────────────────────────────────────────────────────────────
+
+/// Minimum remaining TTL before we extend (≈ 30 days).
+const LEDGER_THRESHOLD: u32 = 518_400;
+
+/// Target TTL after extension (≈ 1 year).
+const LEDGER_BUMP_AMOUNT: u32 = 6_312_000;
+
+/// Instance storage bump — same values, applied on every admin write.
+const INSTANCE_THRESHOLD: u32 = 518_400;
+const INSTANCE_BUMP_AMOUNT: u32 = 6_312_000;
 
 // ─────────────────────────────────────────────────────────────
 // Storage key enum  (single source-of-truth for all storage)
@@ -120,6 +136,47 @@ fn exit(env: &Env) {
 }
 
 // ─────────────────────────────────────────────────────────────
+// TTL bump helpers
+// ─────────────────────────────────────────────────────────────
+
+/// Extend TTL of the instance storage (admin config, supply, proposal count).
+fn bump_instance(env: &Env) {
+    env.storage()
+        .instance()
+        .extend_ttl(INSTANCE_THRESHOLD, INSTANCE_BUMP_AMOUNT);
+}
+
+/// Extend TTL of a single persistent Balance entry.
+fn bump_balance(env: &Env, addr: &Address) {
+    let key = StorageKey::Balance(addr.clone());
+    if env.storage().persistent().has(&key) {
+        env.storage()
+            .persistent()
+            .extend_ttl(&key, LEDGER_THRESHOLD, LEDGER_BUMP_AMOUNT);
+    }
+}
+
+/// Extend TTL of a Proposal entry.
+fn bump_proposal_ttl(env: &Env, id: u64) {
+    let key = StorageKey::Proposal(id);
+    if env.storage().persistent().has(&key) {
+        env.storage()
+            .persistent()
+            .extend_ttl(&key, LEDGER_THRESHOLD, LEDGER_BUMP_AMOUNT);
+    }
+}
+
+/// Extend TTL of a HasVoted entry.
+fn bump_has_voted(env: &Env, proposal_id: u64, voter: &Address) {
+    let key = StorageKey::HasVoted(proposal_id, voter.clone());
+    if env.storage().persistent().has(&key) {
+        env.storage()
+            .persistent()
+            .extend_ttl(&key, LEDGER_THRESHOLD, LEDGER_BUMP_AMOUNT);
+    }
+}
+
+// ─────────────────────────────────────────────────────────────
 // Storage helpers
 // ─────────────────────────────────────────────────────────────
 fn balance_of_raw(env: &Env, addr: &Address) -> u128 {
@@ -133,6 +190,7 @@ fn set_balance(env: &Env, addr: &Address, amount: u128) {
     env.storage()
         .persistent()
         .set(&StorageKey::Balance(addr.clone()), &amount);
+    bump_balance(env, addr);
 }
 
 fn get_proposal(env: &Env, id: u64) -> Proposal {
@@ -146,6 +204,7 @@ fn save_proposal(env: &Env, p: &Proposal) {
     env.storage()
         .persistent()
         .set(&StorageKey::Proposal(p.id), p);
+    bump_proposal_ttl(env, p.id);
 }
 
 fn get_admin(env: &Env) -> Address {
@@ -230,6 +289,7 @@ impl QuorumDAO {
         env.storage().instance().set(&StorageKey::DefaultVotingPeriod, &voting_period);
         env.storage().instance().set(&StorageKey::TimelockDelay, &timelock_delay);
         env.storage().instance().set(&StorageKey::TotalSupply, &0u128);
+        bump_instance(&env);
 
         if initial_supply > 0 {
             Self::_mint(&env, &admin, initial_supply);
@@ -275,6 +335,7 @@ impl QuorumDAO {
             .get(&StorageKey::TotalSupply).unwrap_or(0u128);
         let new_supply = supply.checked_add(amount).expect("supply overflow");
         env.storage().instance().set(&StorageKey::TotalSupply, &new_supply);
+        bump_instance(env);
 
         let bal = balance_of_raw(env, to);
         set_balance(env, to, bal.checked_add(amount).expect("balance overflow"));
@@ -368,6 +429,7 @@ impl QuorumDAO {
 
         save_proposal(&env, &p);
         env.storage().persistent().set(&voted_key, &true);
+        bump_has_voted(&env, proposal_id, &voter);
         emit_vote_cast(&env, proposal_id, &voter, support, weight);
         exit(&env);
     }
@@ -433,24 +495,28 @@ impl QuorumDAO {
     pub fn set_quorum(env: Env, caller: Address, threshold: u128) {
         require_admin(&env, &caller);
         env.storage().instance().set(&StorageKey::QuorumThreshold, &threshold);
+        bump_instance(&env);
     }
 
     /// Set the default voting period in seconds (admin only).
     pub fn set_voting_period(env: Env, caller: Address, seconds: u64) {
         require_admin(&env, &caller);
         env.storage().instance().set(&StorageKey::DefaultVotingPeriod, &seconds);
+        bump_instance(&env);
     }
 
     /// Set the timelock delay in seconds (admin only).
     pub fn set_timelock_delay(env: Env, caller: Address, seconds: u64) {
         require_admin(&env, &caller);
         env.storage().instance().set(&StorageKey::TimelockDelay, &seconds);
+        bump_instance(&env);
     }
 
     /// Transfer admin rights to a new address.
     pub fn transfer_admin(env: Env, caller: Address, new_admin: Address) {
         require_admin(&env, &caller);
         env.storage().instance().set(&StorageKey::Admin, &new_admin);
+        bump_instance(&env);
     }
 
     // ── Read-only getters ─────────────────────────────────────
