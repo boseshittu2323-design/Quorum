@@ -105,7 +105,7 @@ jobs:
           echo "✅ WASM size within budget" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload WASM artefact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: quorum-wasm
           path: |
@@ -150,7 +150,7 @@ jobs:
           NEXT_PUBLIC_NETWORK: testnet
 
       - name: Upload build artefact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: frontend-build
           path: frontend/.next
@@ -201,7 +201,7 @@ jobs:
 
       - name: Upload deployment log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: deploy-log
           path: src/scripts/deploy_*.log
