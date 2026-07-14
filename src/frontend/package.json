@@ -12,7 +12,7 @@
   "dependencies": {
     "@stellar/freighter-api": "2.0.0",
     "@stellar/stellar-sdk": "12.2.0",
-    "framer-motion": "11.2.10",
+    "framer-motion": "12.42.2",
     "next": "15.0.4",
     "react": "18.3.1",
     "react-dom": "18.3.1"
