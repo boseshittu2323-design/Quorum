@@ -68,11 +68,11 @@ git clone https://github.com/your-org/quorum.git
 cd quorum
 
 # Run full test suite
-cargo test --manifest-path contracts/quorum/Cargo.toml --all-features
+cargo test --manifest-path src/contracts/quorum/Cargo.toml --all-features
 
 # Build WASM
 cargo build \
-  --manifest-path contracts/quorum/Cargo.toml \
+  --manifest-path src/contracts/quorum/Cargo.toml \
   --target wasm32-unknown-unknown \
   --release
 ```
@@ -83,8 +83,8 @@ cargo build \
 export ADMIN_SECRET_KEY="S..."
 export ADMIN_ADDRESS="G..."
 
-chmod +x scripts/deploy_testnet.sh
-./scripts/deploy_testnet.sh \
+chmod +x src/scripts/deploy_testnet.sh
+./src/scripts/deploy_testnet.sh \
   --admin "$ADMIN_ADDRESS" \
   --supply 1000000 \
   --quorum 100000 \
@@ -97,7 +97,7 @@ The script prints the deployed `CONTRACT_ID`. Copy it for the next step.
 ### 3. Run the frontend
 
 ```bash
-cd frontend
+cd src/frontend
 cp .env.example .env.local
 # Set NEXT_PUBLIC_CONTRACT_ID in .env.local
 
@@ -112,23 +112,26 @@ npm run dev
 
 ```
 quorum/
-├── contracts/quorum/src/
-│   ├── lib.rs          ← Smart contract (token + proposals + voting + upgrade)
-│   └── tests.rs        ← Unit & integration tests (22 test cases)
-├── frontend/src/
-│   ├── app/
-│   │   ├── dao/           ← Proposal list
-│   │   │   ├── [id]/      ← Detail + vote + execute
-│   │   │   └── create/    ← New proposal form
-│   ├── components/        ← Navbar, TokenBalance, ProposalList, ProposalCard,
-│   │                         ProposalForm, VoteButtons, ExecutionStatus
-│   ├── lib/soroban.ts     ← Contract interaction layer
-│   └── styles/globals.css ← Glass-morphic design system
-├── scripts/deploy_testnet.sh
-├── .github/workflows/ci.yml
-└── docs/
-    ├── architecture.md
-    └── api_reference.md
+├── src/
+│   ├── contracts/quorum/src/
+│   │   ├── lib.rs          ← Smart contract (token + proposals + voting + upgrade)
+│   │   └── tests.rs        ← Unit & integration tests (27 test cases)
+│   ├── frontend/src/
+│   │   ├── app/
+│   │   │   ├── dao/           ← Proposal list
+│   │   │   │   ├── [id]/      ← Detail + vote + execute
+│   │   │   │   └── create/    ← New proposal form
+│   │   ├── components/        ← Navbar, TokenBalance, ProposalList, ProposalCard,
+│   │   │                         ProposalForm, VoteButtons, ExecutionStatus
+│   │   ├── lib/soroban.ts     ← Contract interaction layer
+│   │   └── styles/globals.css ← Glass-morphic design system
+│   ├── scripts/deploy_testnet.sh
+│   └── docs/
+│       ├── architecture.md
+│       └── api_reference.md
+├── Cargo.toml              ← Workspace root
+├── README.md
+└── .github/workflows/ci.yml
 ```
 
 ---

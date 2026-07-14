@@ -49,26 +49,26 @@ jobs:
             ${{ runner.os }}-cargo-
 
       - name: Check formatting
-        run: cargo fmt --manifest-path contracts/quorum/Cargo.toml -- --check
+        run: cargo fmt --manifest-path src/contracts/quorum/Cargo.toml -- --check
 
       - name: Clippy (deny warnings)
         run: |
           cargo clippy \
-            --manifest-path contracts/quorum/Cargo.toml \
+            --manifest-path src/contracts/quorum/Cargo.toml \
             --all-features \
             -- -D warnings
 
       - name: Run unit & integration tests
         run: |
           cargo test \
-            --manifest-path contracts/quorum/Cargo.toml \
+            --manifest-path src/contracts/quorum/Cargo.toml \
             --all-features \
             -- --test-threads=4
 
       - name: Build release WASM
         run: |
           cargo build \
-            --manifest-path contracts/quorum/Cargo.toml \
+            --manifest-path src/contracts/quorum/Cargo.toml \
             --target wasm32-unknown-unknown \
             --release
 
@@ -94,7 +94,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: frontend
+        working-directory: src/frontend
 
     steps:
       - name: Checkout repository
@@ -105,7 +105,7 @@ jobs:
         with:
           node-version: "20"
           cache: "npm"
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: src/frontend/package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -161,8 +161,8 @@ jobs:
 
       - name: Deploy contract
         run: |
-          chmod +x scripts/deploy_testnet.sh
-          scripts/deploy_testnet.sh \
+          chmod +x src/scripts/deploy_testnet.sh
+          src/scripts/deploy_testnet.sh \
             --network testnet \
             --admin "${{ secrets.ADMIN_ADDRESS }}" \
             --supply "${{ vars.INITIAL_SUPPLY || '1000000' }}" \
@@ -177,5 +177,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: deploy-log
-          path: scripts/deploy_*.log
+          path: src/scripts/deploy_*.log
           retention-days: 30
